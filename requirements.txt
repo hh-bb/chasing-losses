@@ -1,0 +1,5 @@
+synthbet @ git+https://github.com/hh-bb/synthbet
+pandas>=2.0
+pyarrow
+scikit-learn
+matplotlib
