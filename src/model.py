@@ -37,9 +37,10 @@ def rule_score(f):
     return sum(RULES[m](f[m]).fillna(False).astype(int) for m in MARKERS)
 
 
-def logit_scores(f):
-    X = f[MARKERS + ["sessions"]].copy()
-    for m in MARKERS:
+def logit_scores(f, markers=None):
+    markers = markers or MARKERS
+    X = f[markers + ["sessions"]].copy()
+    for m in markers:
         X[m + "_missing"] = X[m].isna().astype(int)
     model = make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), LogisticRegression(max_iter=1000))
     cv = StratifiedKFold(5, shuffle=True, random_state=0)
@@ -112,6 +113,10 @@ if __name__ == "__main__":
             plot_pr(f, rs, lp)
             f30, lp30, rs30 = f, lp, rs
             print("coefficients (30d):\n", coefs.round(2).sort_values())
+    print("ablation (30d, average precision):")
+    for name, ms in [("all five", MARKERS), ("escalation only", ["escalation"]),
+                     ("all but escalation", [m for m in MARKERS if m != "escalation"])]:
+        print(f"  {name:<20} {average_precision_score(f30.chaser, logit_scores(f30, ms)[0]):.3f}")
     res = pd.DataFrame(rows)
     plot_by_days(res)
     print(res.round(3).to_string(index=False))
